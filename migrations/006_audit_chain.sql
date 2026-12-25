@@ -5,13 +5,13 @@
 --      same advisory lock during backfill, so an old writer could otherwise fork the chain).
 --   2. Existing rows receive seq values in (created_at, id) order and keep them forever.
 --   3. Backfill is performed by the chain-aware application under the advisory lock before
---      it starts serving (see src/audit/chain.ts ensureAuditChainReady). It hashes every row
+--      it starts serving (see src/audit/chain.js ensureAuditChainReady). It hashes every row
 --      with prev_hash/hash NULL using the canonical JSON rules shared by the verifier.
 --   4. The operator immediately creates a signed checkpoint after the backfill
---      (POST /audit-logs/checkpoint as owner/admin, `npm run audit:checkpoint` from source,
---      or `npm run audit:checkpoint:prod` / `node dist/cli/checkpoint.js` in Docker) and runs
---      GET /audit-logs/verify. Startup intentionally does not auto-anchor a non-empty legacy
---      table. Rows written from then on are hashed transactionally in seq order.
+--      (POST /audit-logs/checkpoint as owner/admin, or `npm run audit:checkpoint` /
+--      `node src/cli/checkpoint.js` in source or Docker) and runs GET /audit-logs/verify.
+--      Startup intentionally does not auto-anchor a non-empty legacy table. Rows written
+--      from then on are hashed transactionally in seq order.
 CREATE SEQUENCE audit_logs_seq_seq;
 
 ALTER TABLE audit_logs ADD COLUMN seq BIGINT;

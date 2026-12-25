@@ -103,7 +103,7 @@ services:
     build: .
     init: true
     restart: unless-stopped
-    command: ["node", "dist/billing-server.js"]
+    command: ["node", "src/billing-server.js"]
     depends_on:
       iam:
         condition: service_healthy

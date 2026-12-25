@@ -9,20 +9,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js",
-    "start:billing": "node dist/billing-server.js",
-    "dev": "tsx watch src/server.ts",
-    "dev:billing": "tsx watch src/billing-server.ts",
-    "migrate": "tsx src/db/migrate.ts",
-    "migrate:prod": "node dist/db/migrate.js",
-    "audit:checkpoint": "tsx src/cli/checkpoint.ts",
-    "audit:checkpoint:prod": "node dist/cli/checkpoint.js",
+    "start": "node src/server.js",
+    "start:billing": "node src/billing-server.js",
+    "dev": "node --watch src/server.js",
+    "dev:billing": "node --watch src/billing-server.js",
+    "migrate": "node src/db/migrate.js",
+    "audit:checkpoint": "node src/cli/checkpoint.js",
     "verify:token": "node scripts/verify-token.mjs",
     "demo": "node scripts/demo.mjs",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.2.1",
@@ -36,14 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/cookie-parser": "^1.4.10",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "@types/pg": "^8.23.1",
-    "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
-    "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

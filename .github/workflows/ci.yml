@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Typecheck, build and test
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -57,12 +57,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Build
-        run: npm run build
 
       - name: Apply migrations to a clean database
         run: npm run migrate

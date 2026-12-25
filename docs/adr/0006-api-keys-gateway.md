@@ -17,7 +17,7 @@ Billing must run on a private Docker network (no public port).
 ### API keys
 
 - Key format: `sk_` + 40 base64url characters derived from 30 random bytes (240 bits).
-  Generated in `src/apikeys/service.ts`. The first 6 random characters after `sk_` are stored
+  Generated in `src/apikeys/service.js`. The first 6 random characters after `sk_` are stored
   as `key_prefix` for display; the full key is hashed with SHA-256 hex and stored as
   `key_hash` (unique). The plaintext key is returned only in the `201` create response and is
   never stored, logged or included in audit metadata.
@@ -68,7 +68,7 @@ Billing must run on a private Docker network (no public port).
   `invalid_path`, `rate_limited`, `invalid_service_url`, `upstream_error`), method, truncated
   path, `keyPrefix` and org when known — never raw key/hash. Audit write failure is logged but
   cannot turn a denial into an allow.
-- **Billing** (`src/billing/app.ts`, `src/billing-server.ts`) listens on `BILLING_PORT` (4001)
+- **Billing** (`src/billing/app.js`, `src/billing-server.js`) listens on `BILLING_PORT` (4001)
   behind a private network. It fetches IAM's public JWKS (`JWKS_URL`) via `createRemoteJWKSet`
   and verifies `X-Sentinel-Identity` with `algorithms: ['ES256']`, `issuer`, `audience:
   "billing"`, expiry tolerance 0, required `kid`, `token_use`, claim shapes, and rejects any
@@ -99,6 +99,6 @@ Billing must run on a private Docker network (no public port).
 
 ## References
 
-`migrations/005_api_keys_gateway.sql`, `src/apikeys/service.ts`, `src/apikeys/routes.ts`,
-`src/gateway/gateway.ts`, `src/gateway/rate-limit.ts`, `src/auth/tokens.ts`,
-`src/billing/app.ts`, `src/billing-server.ts`, `docker-compose.yml`, `tests/stage5-gateway.test.ts`.
+`migrations/005_api_keys_gateway.sql`, `src/apikeys/service.js`, `src/apikeys/routes.js`,
+`src/gateway/gateway.js`, `src/gateway/rate-limit.js`, `src/auth/tokens.js`,
+`src/billing/app.js`, `src/billing-server.js`, `docker-compose.yml`, `tests/stage5-gateway.test.js`.

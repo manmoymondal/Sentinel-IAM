@@ -2,7 +2,7 @@
 
 A self-hosted security service that signs users in, decides what they are allowed to do,
 guards programmatic API calls, and keeps a tamper-evident audit trail. It is built in
-TypeScript (Node.js 22, ESM) with PostgreSQL, Redis, Express 5 and `jose`, packaged with
+JavaScript (Node.js 22, ESM) with PostgreSQL, Redis, Express 5 and `jose`, packaged with
 Docker Compose, and comes with a small demo **Billing** service behind its gateway.
 
 Sentinel IAM is a study/reference implementation of six stages:
@@ -121,7 +121,7 @@ cp .env.example .env
 docker compose up -d postgres redis
 npm ci
 npm run migrate
-npm run dev            # IAM on http://localhost:3000 (tsx watch)
+npm run dev            # IAM on http://localhost:3000 (node --watch)
 npm run dev:billing    # Billing on http://localhost:4001 (separate terminal)
 ```
 
@@ -147,24 +147,22 @@ tests in 6 files, one per stage:
 
 | File | Focus |
 | --- | --- |
-| `tests/stage1-foundation.test.ts` | Health, registration validation + Argon2id, ES256/JWKS, expired/altered/wrong-key tokens, `verify-token.mjs`, login throttling |
-| `tests/stage2-sessions.test.ts` | Cookie flags + hashed refresh tokens, transactional rotation, two-tab concurrency (409), reuse revokes the family, session revoke/logout blocklist, expired refresh |
-| `tests/stage3-authz.test.ts` | Resource tree, composite FKs, deny-by-default, Developer can edit Staging but not Production, cross-org isolation, role/member audits, root-owner protection against both member removal and role revocation, Auditor vs Developer access |
-| `tests/stage4-stepup-passkeys.test.ts` | Encrypted TOTP secret, code reuse rejection, step-up 403 → reverify → 200 for Production delete, synthetic WebAuthn authenticator: single-use challenges, origin/RP checks, sign-count regression |
-| `tests/stage5-gateway.test.ts` | API key hashing/prefix/one-time display, gateway proxying with signed identity, fake `X-Sentinel-*` stripped, wrong scopes, revoked/expired keys, unsafe paths, Lua sliding-window limit, blocked-request audits, Billing JWT verification (signature/iss/aud/exp/use) |
-| `tests/stage6-audit-chain.test.ts` | Genesis + signed checkpoints, changed row, deleted row, deleted checkpoint anchor, fully rewritten chain detected via external checkpoint, tampered/missing checkpoint files, legacy-row backfill under advisory lock |
+| `tests/stage1-foundation.test.js` | Health, registration validation + Argon2id, ES256/JWKS, expired/altered/wrong-key tokens, `verify-token.mjs`, login throttling |
+| `tests/stage2-sessions.test.js` | Cookie flags + hashed refresh tokens, transactional rotation, two-tab concurrency (409), reuse revokes the family, session revoke/logout blocklist, expired refresh |
+| `tests/stage3-authz.test.js` | Resource tree, composite FKs, deny-by-default, Developer can edit Staging but not Production, cross-org isolation, role/member audits, root-owner protection against both member removal and role revocation, Auditor vs Developer access |
+| `tests/stage4-stepup-passkeys.test.js` | Encrypted TOTP secret, code reuse rejection, step-up 403 → reverify → 200 for Production delete, synthetic WebAuthn authenticator: single-use challenges, origin/RP checks, sign-count regression |
+| `tests/stage5-gateway.test.js` | API key hashing/prefix/one-time display, gateway proxying with signed identity, fake `X-Sentinel-*` stripped, wrong scopes, revoked/expired keys, unsafe paths, Lua sliding-window limit, blocked-request audits, Billing JWT verification (signature/iss/aud/exp/use) |
+| `tests/stage6-audit-chain.test.js` | Genesis + signed checkpoints, changed row, deleted row, deleted checkpoint anchor, fully rewritten chain detected via external checkpoint, tampered/missing checkpoint files, legacy-row backfill under advisory lock |
 
 Other scripts:
 
 ```bash
-npm run typecheck                 # tsc --noEmit
-npm run build                     # compile to dist/
-npm run start                     # node dist/server.js
-npm run start:billing             # node dist/billing-server.js
-npm run audit:checkpoint       # create a signed checkpoint from src/ (local dev via tsx)
-npm run audit:checkpoint:prod  # same using compiled dist/ (works in the runtime Docker image)
+npm run start                         # IAM server (node src/server.js)
+npm run start:billing                 # Billing service (node src/billing-server.js)
+npm run migrate                       # apply SQL migrations
+npm run audit:checkpoint              # create a signed checkpoint now
 npm run verify:token -- <jwt> <jwks-url-or-file> [issuer] [audience]
-npm run demo                      # end-to-end demo against BASE_URL (default http://localhost:3000)
+npm run demo                          # end-to-end demo against BASE_URL (default http://localhost:3000)
 ```
 
 `npm run verify:token -- "$TOKEN" http://localhost:3000/.well-known/jwks.json` verifies an
@@ -173,7 +171,7 @@ failure.
 
 ## Configuration
 
-All settings are environment variables; defaults are in `src/config.ts` and a template is in
+All settings are environment variables; defaults are in `src/config.js` and a template is in
 `.env.example`.
 
 | Variable | Default | Purpose |
@@ -219,7 +217,7 @@ artifacts are git-ignored. In Docker, all state lives in the `sentinel-data` vol
 Roles are assigned to a **member on a resource node** (Organization, Environment or
 Project). Permissions are inherited down the tree: a role on an organization applies to all
 descendants, and a role on Staging applies to Staging and its projects but not Production.
-The permission check walks ancestors with `WITH RECURSIVE` in `src/authz/service.ts`:
+The permission check walks ancestors with `WITH RECURSIVE` in `src/authz/service.js`:
 it starts at the requested resource, walks `parent_id` up to the organization root, and
 collects the caller's roles on any node in that path within the same `org_id`.
 
@@ -418,11 +416,10 @@ for an empty log. When upgrading an existing database that already has audit row
 
 1. Stop old IAM writers before starting the new version so they cannot insert without hashes.
 2. Start IAM (it migrates and backfills), then immediately create a checkpoint — either
-   `docker compose exec iam npm run audit:checkpoint:prod` (or
-   `docker compose exec iam node dist/cli/checkpoint.js`), `npm run audit:checkpoint` for a
-   local source checkout, or `POST /audit-logs/checkpoint` as an owner/admin. (The runtime
-   image contains only production dependencies and compiled `dist/`, so use the `:prod`/node
-   form rather than the `tsx`-based `npm run audit:checkpoint` inside the container.)
+   `docker compose exec iam npm run audit:checkpoint`, `npm run audit:checkpoint` from a
+   local checkout, or `POST /audit-logs/checkpoint` as an owner/admin. The runtime image
+   contains production dependencies and the JavaScript sources, so the same CLI command
+   works inside the container.
 3. Run `GET /audit-logs/verify` and confirm `ok:true`.
 
 If the process crashes mid-backfill, it is idempotent and safe to restart. See
@@ -479,14 +476,14 @@ See [`docs/threat-model.md`](docs/threat-model.md),
 
 ```
 src/
-  app.ts, server.ts, runtime.ts, config.ts, keys.ts, db.ts, billing-server.ts
+  app.js, server.js, runtime.js, config.js, keys.js, db.js, billing-server.js
   auth/        routes, sessions, tokens, middleware, totp, passkeys
   authz/       permissions, service (recursive CTE + middleware), routes
   apikeys/     service (key generation/hash), routes
   gateway/     gateway proxy, rate-limit Lua
   audit/       chain, checkpoint, verify, routes
   billing/     Billing demo app
-  db/migrate.ts, cli/checkpoint.ts, util/*
+  db/migrate.js, cli/checkpoint.js, util/*
 migrations/    001..006 SQL migrations (purpose comments in each file)
 scripts/       verify-token.mjs, demo.mjs
 tests/         helpers (context, synthetic WebAuthn) + stage1..stage6 test files
@@ -503,7 +500,7 @@ Dockerfile, docker-compose.yml, .env.example, LICENSE
 - [Account recovery plan](docs/account-recovery.md)
 - [Audit chain migration plan](docs/audit-chain-migration.md)
 - Decision records:
-  - [ADR 0001 — TypeScript/ESM stack](docs/adr/0001-typescript-esm-stack.md)
+  - [ADR 0001 — JavaScript/ESM stack](docs/adr/0001-javascript-esm-stack.md)
   - [ADR 0002 — ES256 access tokens and JWKS](docs/adr/0002-es256-jwks.md)
   - [ADR 0003 — Refresh rotation, reuse detection and concurrent tabs](docs/adr/0003-refresh-rotation-concurrency.md)
   - [ADR 0004 — Resource-tree RBAC with recursive CTE](docs/adr/0004-rbac-tree-recursive-cte.md)

@@ -66,7 +66,7 @@ code's trust boundary but are discussed as assumptions.
 | --- | --- | --- |
 | Access token forgery / alg confusion | ES256 only (`algorithms:['ES256']`), signature verified with the key whose `kid` matches the configured signing key; alg `none`/HS256 rejected; issuer/audience/exp checked with zero clock tolerance | `stage1` altered, wrong-key and expired token tests; `verify-token.mjs` |
 | Refresh token theft via XSS | Refresh token only in `HttpOnly`, `SameSite=Strict`, path `/auth` cookie; JS cannot read it; access token is short-lived and kept out of cookies | `stage2` cookie flags test |
-| CSRF on refresh | `SameSite=Strict` cookie plus JSON-only API and strict CORS allowlist; no state-changing GET routes | `stage2`, `app.ts` CORS tests not exhaustive |
+| CSRF on refresh | `SameSite=Strict` cookie plus JSON-only API and strict CORS allowlist; no state-changing GET routes | `stage2`, `app.js` CORS tests not exhaustive |
 | Refresh token theft/replay | Token is 256-bit random, only hash stored; each use atomically marks the old token and issues a child with `parent_id`/`replaced_by_id`; replay outside the concurrency window revokes the **entire family** and blocks the session's access tokens in Redis; high-severity audit alert | `stage2` reuse test |
 | Two tabs racing rotates token and one loses | If an already-used token has an active replacement and arrived within `REFRESH_CONCURRENCY_WINDOW_MS` (100 ms default) of the rotation timestamp, return `409 refresh_in_progress` without revoking; the winning tab's cookie keeps the session. Longer-delayed replays revoke the family | `stage2` concurrent test (window 1000 ms) |
 | Continued use of access tokens after logout/revocation | Session revoke/logout/reuse writes Redis blocklist key `auth:blocklist:sid:<sid>` checked on every authenticated request (TTL = access token TTL + 60 s) | `stage2` revocation tests |
@@ -85,7 +85,7 @@ code's trust boundary but are discussed as assumptions.
 | Developer edits Production | Developer role assigned on Staging node; Production is a sibling subtree, so ancestor query returns no role there. Production deletion additionally requires step-up | `stage3` Staging vs Production, `stage4` step-up test |
 | Mutating role assignments as read-only role | Auditor lacks member/role/resource mutation permissions; checkpoint creation requires owner/admin | `stage3` auditor test |
 | Last owner removal / orphaned org | Removing a member or revoking a role assignment checks whether it would leave no distinct `owner` on the organization root (`owner` on a subtree does not count) → `409 last_owner`; ownership changes lock the organization row so concurrent revocations cannot race | `stage3` last-owner tests |
-| Deleting organization through resource route | Resource delete rejects `type === 'organization'` | code review (`authz/routes.ts`) |
+| Deleting organization through resource route | Resource delete rejects `type === 'organization'` | code review (`authz/routes.js`) |
 | Unauthorized audit access | Org audit listing requires `audit:read` on root; verify requires `audit:verify`; checkpoints require `audit:checkpoint`; Developers denied even globally | `stage3` auditor/developer tests |
 
 ### Gateway, API keys and SSRF
@@ -102,7 +102,7 @@ code's trust boundary but are discussed as assumptions.
 | Brute force / resource exhaustion through gateway | Atomic Redis sorted-set sliding window per API key with Lua; `429` + `Retry-After`; blocked request audited; upstream connect/response timeout 10 s | `stage5` rate-limit test |
 | Forwarded header trust confusion | Gateway does not trust incoming forwarding headers (replaces `x-forwarded-for`/proto with its own view); `TRUST_PROXY` is off by default, enabled only behind a trusted proxy | code review |
 | Billing exposed directly to host | Compose puts Billing only on the `internal: true` `billing-internal` network with no published port; only IAM is attached to both that network and the published edge | `docker-compose.yml` |
-| Requests smuggling body past auth | Gateway middleware is mounted before `express.json()` and streams the raw body; blocked requests never reach `next()` | `app.ts`, `stage5` POST test |
+| Requests smuggling body past auth | Gateway middleware is mounted before `express.json()` and streams the raw body; blocked requests never reach `next()` | `app.js`, `stage5` POST test |
 
 ### Audit log and evidence integrity
 

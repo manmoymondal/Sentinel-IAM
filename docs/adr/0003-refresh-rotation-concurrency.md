@@ -78,5 +78,5 @@ whose two tabs both POST `/auth/refresh` with the same cookie within millisecond
 
 ## References
 
-`src/auth/sessions.ts`, `src/auth/routes.ts`, `migrations/002_sessions_refresh_audit.sql`,
-`src/auth/middleware.ts`, `tests/stage2-sessions.test.ts`.
+`src/auth/sessions.js`, `src/auth/routes.js`, `migrations/002_sessions_refresh_audit.sql`,
+`src/auth/middleware.js`, `tests/stage2-sessions.test.js`.

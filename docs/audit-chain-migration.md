@@ -12,7 +12,7 @@ earlier version (without `seq`, `prev_hash` or `hash`) to the tamper-evident cha
 - Hash backfill is performed by the application at startup in `ensureAuditChainReady()`
   under the same transaction-scoped advisory lock (`741852963`) used by normal appends.
   It hashes unhashed rows in `seq` order, starting from the last existing hashed row (or the
-  genesis hash `000…0`), using the canonical JSON rules in `src/audit/chain.ts`.
+  genesis hash `000…0`), using the canonical JSON rules in `src/audit/chain.js`.
 - Fresh databases need nothing special: startup creates the genesis checkpoint over an empty
   log. Existing databases must have a first checkpoint created explicitly **after** backfill
   so the historical rows are anchored. `ensureGenesisCheckpoint` refuses to auto-anchor a
@@ -49,8 +49,8 @@ hashed column is detected.
    serializes code that takes it; old code does not. Migration `006` itself should not run
    while old writers are inserting without a coordinated stop.)
 3. **Deploy the new version.** With Compose: `docker compose up --build -d`; on bare metal:
-   run `npm run migrate:prod` (or let the Docker CMD run migrations) then start
-   `node dist/server.js`. Startup:
+   run `npm run migrate` (or let the Docker CMD run migrations) then start
+   `node src/server.js`. Startup:
    - applies migration `006` (column additions, seq numbering, sequence position);
    - takes advisory lock `741852963`, backfills `prev_hash`/`hash` for all rows where either
      is NULL, in `seq` order;
@@ -63,10 +63,10 @@ hashed column is detected.
    create a checkpoint:
    - HTTP: `POST /audit-logs/checkpoint` with an Owner/Admin access token (or an existing
      account's token obtained through normal login), or
-   - Local source checkout: `npm run audit:checkpoint` (runs `tsx src/cli/checkpoint.ts`).
-   - Docker Compose runtime image (production deps + `dist/` only):
-     `docker compose exec iam npm run audit:checkpoint:prod` or
-     `docker compose exec iam node dist/cli/checkpoint.js`.
+   - CLI (local checkout or Docker Compose runtime image): `npm run audit:checkpoint`
+     (runs `node src/cli/checkpoint.js`). Inside Compose use
+     `docker compose exec iam npm run audit:checkpoint`, or
+     `docker compose exec iam node src/cli/checkpoint.js`.
    - The CLI uses `DATABASE_URL`, `CHECKPOINT_DIR` and the signing key directory; inside
      Compose it inherits the `iam` service environment and sees the same `sentinel-data`
      volume (keys + checkpoints) as the running server.

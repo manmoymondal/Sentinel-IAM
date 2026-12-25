@@ -77,10 +77,9 @@ or a second passkey in `POST /auth/step-up` before issuing a session).
 4. Optional hardening: if the user suspects the lost device is compromised, have them revoke
    all other sessions via `GET /auth/sessions` + `DELETE /auth/sessions/:id` from the new
    session. Revoked sessions are blocklisted immediately.
-5. Create a fresh checkpoint (`POST /audit-logs/checkpoint` as owner/admin or
-   `npm run audit:checkpoint` locally; in the Docker runtime image use
-   `docker compose exec iam npm run audit:checkpoint:prod`) and confirm `GET /audit-logs/verify`
-   returns `ok: true`.
+5. Create a fresh checkpoint (`POST /audit-logs/checkpoint` as owner/admin, or
+   `npm run audit:checkpoint` locally / `docker compose exec iam npm run audit:checkpoint` in
+   the Docker runtime image) and confirm `GET /audit-logs/verify` returns `ok: true`.
 
 ## Runbook B — lost TOTP device (TOTP break-glass)
 

@@ -25,7 +25,7 @@ a `parent_id` index, deny-by-default middleware, and audit of permission changes
   links impossible at the database layer, independent of application checks. Indexes cover
   `resources(parent_id)`, `resources(org_id)`, membership by user, and role assignments by
   resource/member. A unique expression index prevents sibling slug collisions within an org.
-- **Roles and permissions**: `src/authz/permissions.ts` defines a static role→permission map:
+- **Roles and permissions**: `src/authz/permissions.js` defines a static role→permission map:
   - Owner: all permissions.
   - Admin: all except `org:delete` (no organization delete route is exposed).
   - Developer: `org:read`, `resource:read/create/update/delete`, `apikey:read/create/revoke`.
@@ -71,5 +71,5 @@ a `parent_id` index, deny-by-default middleware, and audit of permission changes
 
 ## References
 
-`migrations/003_organizations_authz.sql`, `src/authz/permissions.ts`, `src/authz/service.ts`,
-`src/authz/routes.ts`, `tests/stage3-authz.test.ts`.
+`migrations/003_organizations_authz.sql`, `src/authz/permissions.js`, `src/authz/service.js`,
+`src/authz/routes.js`, `tests/stage3-authz.test.js`.

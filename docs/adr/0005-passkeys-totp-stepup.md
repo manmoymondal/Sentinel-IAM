@@ -101,6 +101,6 @@ prevented; sign-count regressions must be rejected; TOTP secrets must not sit in
 
 ## References
 
-`src/auth/passkeys.ts`, `src/auth/totp.ts`, `src/auth/middleware.ts`, `src/auth/tokens.ts`,
-`src/auth/routes.ts`, `src/authz/routes.ts`, `migrations/004_passkeys_totp.sql`,
-`tests/stage4-stepup-passkeys.test.ts`, `tests/helpers/webauthn.ts`.
+`src/auth/passkeys.js`, `src/auth/totp.js`, `src/auth/middleware.js`, `src/auth/tokens.js`,
+`src/auth/routes.js`, `src/authz/routes.js`, `migrations/004_passkeys_totp.sql`,
+`tests/stage4-stepup-passkeys.test.js`, `tests/helpers/webauthn.js`.

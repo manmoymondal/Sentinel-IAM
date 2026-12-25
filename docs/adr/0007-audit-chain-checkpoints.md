@@ -44,9 +44,8 @@ transactions, JSONB, advisory locks and sequences; signing uses the existing ES2
   It is idempotent and runs before the server listens.
 - Upgrade procedure (also in `docs/audit-chain-migration.md`): stop old writers, deploy/start
   the new version (migrate + backfill), then immediately create a checkpoint as owner/admin or
-  via the CLI (`POST /audit-logs/checkpoint`; `npm run audit:checkpoint` from source, or
-  `npm run audit:checkpoint:prod` / `node dist/cli/checkpoint.js` in the runtime image) and run
-  verify. The startup
+  via the CLI (`POST /audit-logs/checkpoint`; or `npm run audit:checkpoint` /
+  `node src/cli/checkpoint.js` in source or the runtime image) and run verify. The startup
   routine deliberately does **not** auto-anchor a non-empty pre-existing table, because
   creating a first checkpoint over arbitrary existing rows would bless whatever is there; an
   explicit operator checkpoint after the backfill is the trust event. Fresh databases get a
@@ -114,7 +113,7 @@ consume and test, and errors are structured.
 
 ## References
 
-`migrations/006_audit_chain.sql`, `src/audit/chain.ts`, `src/audit/checkpoint.ts`,
-`src/audit/verify.ts`, `src/audit/routes.ts`, `src/util/canonical-json.ts`,
-`src/cli/checkpoint.ts`, `tests/stage6-audit-chain.test.ts`,
+`migrations/006_audit_chain.sql`, `src/audit/chain.js`, `src/audit/checkpoint.js`,
+`src/audit/verify.js`, `src/audit/routes.js`, `src/util/canonical-json.js`,
+`src/cli/checkpoint.js`, `tests/stage6-audit-chain.test.js`,
 `docs/audit-chain-migration.md`.
