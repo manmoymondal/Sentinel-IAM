@@ -1,0 +1,49 @@
+{
+  "name": "sentinel-iam",
+  "version": "1.0.0",
+  "description": "Sentinel IAM — self-hosted authentication, authorization, API gateway and tamper-evident audit service",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "start:billing": "node dist/billing-server.js",
+    "dev": "tsx watch src/server.ts",
+    "dev:billing": "tsx watch src/billing-server.ts",
+    "migrate": "tsx src/db/migrate.ts",
+    "migrate:prod": "node dist/db/migrate.js",
+    "audit:checkpoint": "tsx src/cli/checkpoint.ts",
+    "audit:checkpoint:prod": "node dist/cli/checkpoint.js",
+    "verify:token": "node scripts/verify-token.mjs",
+    "demo": "node scripts/demo.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
+    "argon2": "^0.45.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "ioredis": "^6.2.0",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

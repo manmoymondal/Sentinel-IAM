@@ -1,0 +1,21 @@
+# Dependencies / build output
+node_modules/
+dist/
+coverage/
+
+# Runtime secrets and state — never commit
+.env
+.env.*
+!.env.example
+data/
+keys/
+*.pem
+*.key
+*.jwk.json
+
+# Checkpoints are stored outside the database at runtime
+checkpoints/
+
+# Logs / OS noise
+*.log
+.DS_Store

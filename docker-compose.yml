@@ -1,0 +1,141 @@
+name: sentinel-iam
+
+# One-command local stack:
+#   docker compose up --build
+#
+# - PostgreSQL and Redis are only on the private `backend` network; their ports are
+#   published on host loopback (127.0.0.1) solely for local `npm run dev` and tests.
+# - Billing is only on the private `billing-internal` network and publishes no host port.
+#   It fetches the public JWKS from IAM over that same network and verifies signed identities.
+# - IAM is published on http://localhost:3000. Its signing keys, TOTP key and signed audit
+#   checkpoints live in the `sentinel-data` volume (never in the database or Git).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel}
+      POSTGRES_DB: sentinel
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Published on loopback only, so `npm run dev` / tests on the host can connect.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel -d sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # Published on loopback only, so `npm run dev` / tests on the host can connect.
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - backend
+
+  iam:
+    build: .
+    init: true
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://sentinel:${POSTGRES_PASSWORD:-sentinel}@postgres:5432/sentinel
+      REDIS_URL: redis://redis:6379
+      ISSUER: sentinel-iam
+      API_AUDIENCE: sentinel-api
+      ACCESS_TOKEN_TTL_SEC: 900
+      # Local demo runs over HTTP. Set to "true" behind TLS (and update WEBAUTHN_ORIGIN).
+      COOKIE_SECURE: "false"
+      REFRESH_COOKIE_NAME: sentinel_rt
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_NAME: Sentinel IAM
+      WEBAUTHN_ORIGIN: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      BILLING_SERVICE_URL: http://billing:4001
+      JWKS_URL: http://iam:3000/.well-known/jwks.json
+      DATA_DIR: /app/data
+      SIGNING_KEYS_DIR: /app/data/keys
+      CHECKPOINT_DIR: /app/data/checkpoints
+      LOGIN_MAX_FAILURES: 5
+      LOGIN_FAILURE_WINDOW_SEC: 900
+      GATEWAY_RATE_LIMIT_MAX: ${GATEWAY_RATE_LIMIT_MAX:-60}
+      GATEWAY_RATE_LIMIT_WINDOW_MS: 60000
+    ports:
+      - "3000:3000"
+    volumes:
+      - sentinel-data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - backend
+      - billing-internal
+
+  billing:
+    build: .
+    init: true
+    restart: unless-stopped
+    command: ["node", "dist/billing-server.js"]
+    depends_on:
+      iam:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      BILLING_PORT: 4001
+      ISSUER: sentinel-iam
+      JWKS_URL: http://iam:3000/.well-known/jwks.json
+    expose:
+      - "4001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - billing-internal
+
+volumes:
+  postgres-data:
+  sentinel-data:
+
+networks:
+  backend:
+    driver: bridge
+  billing-internal:
+    driver: bridge
+    internal: true
